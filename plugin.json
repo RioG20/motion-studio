@@ -1,0 +1,13 @@
+{
+  "name": "motion-studio",
+  "displayName": "Motion Studio",
+  "version": "1.4.1",
+  "description": "Modular Arabic and bilingual video editing and motion graphics studio built on HyperFrames, FFmpeg, Rough.js, and Three.js with smart Arabic creative consultation, rigorous primary source & verbatim scripture verification, YouTube-grade transitions & real Foley SFX, structured project folders, and long-to-shorts workflows.",
+  "repository": "https://github.com/RioG20/motion-studio",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "استخدم مهارة 01-video-director لتحليل الفيديو المرفق وعرض اقتراحاتك الإبداعية قبل البدء في المونتاج والإخراج",
+    "استخدم مهارة 02-long-to-shorts لاستخراج أفضل مقاطع شورتس من هذا الفيديو الطويل وإعادة إخراجها عمودياً",
+    "استخدم مهارة 01-video-director لتصميم فيديو من الصفر حول الفكرة التالية مع اقتراح أنسب الأنماط"
+  ]
+}
