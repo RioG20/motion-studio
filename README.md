@@ -74,7 +74,7 @@ git clone https://github.com/RioG20/motion-studio.git ~/.gemini/config/plugins/m
 
 ---
 
-## قائمة المهارات (`01` → `11` في أعلى قائمة `/`)
+## قائمة المهارات (`01` → `12` في أعلى قائمة `/`)
 
 | الرقم | المهارة | الوظيفة |
 | :--- | :--- | :--- |
@@ -89,6 +89,7 @@ git clone https://github.com/RioG20/motion-studio.git ~/.gemini/config/plugins/m
 | `09` | `09-core-qa-gate` | فريمات المعاينة (`Phase 6`) وبوابة الجودة النهائية (`Phase 8`) |
 | `10` | `10-style-pro-3d` | `3D` احترافي: رندر واقعي للسيارات والمنتجات (`path tracing`)، مجسمات حقيقية من فيديو الموبايل (`Gaussian Splats`)، ولقطات `Blender` |
 | `11` | `11-style-on-location` | تصوير المعارض والأماكن العامة: عناوين تتبع السيارة أو المنتج، إدراج `3D` في المشهد، نص خلف العنصر، `2.5D`، وتبطيء |
+| `12` | `12-style-spatial-ar-hud` | واجهات مكانية عائمة (`Spatial AR / MR HUD`) بعمق `3D` + تتبع مسطّح `4` نقاط (`matrix3d` / استيراد `Mocha AE`) + مرور اليد أمام اللوحة |
 
 ---
 
