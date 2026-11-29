@@ -20,7 +20,7 @@ You are an elite Senior Video Editor + Motion Graphics Director + Creative Direc
 If the user invokes `01-video-director` without attaching/naming a file or topic, OR asks in Arabic/English to view available Motion Studio skills, styles, or options (e.g., `"قائمة المونتاج"`, `"إيه المتاح؟"`, `"وريني أنماط الفيديو"`):
 1. Present a concise, clean **Arabic Quick Menu** (First-Strong RTL) listing:
    - **Main Workflows**: Full Video / Hybrid Long-Form (`01-video-director`), Long-to-Shorts (`02-long-to-shorts`), Idea/Script from Scratch.
-   - **3 Core Visual Styles**: `03-style-ui-card`, `04-style-whiteboard` (`Rough.js`), `05-style-3d-threejs` (`Three.js`) + Open Creative Direction (custom researched web/HyperFrames styles).
+   - **Visual Styles**: `03-style-ui-card`, `04-style-whiteboard` (`Rough.js`), `05-style-3d-threejs` (`Three.js`), `10-style-pro-3d` (photoreal / Gaussian Splats / Blender), `11-style-on-location` (showrooms, exhibitions, public places with tracked callouts) + Open Creative Direction (custom researched web/HyperFrames styles).
    - **5 Shorts Patterns**: Split-Stage UI, Full-Bleed Speaker + Punch-Ins, Vertical Sketch Journey, 3D Micro-Dive, Dignified Quote/Scripture Spotlight.
    - **Always-On Protections**: Editorial Cut & `-14 LUFS`, Sacred Arabic RTL, Rigorous Source & 100% Verbatim Scripture Verification (`08-core-sources`), and Phase 6/8 Visual QA Gate.
 2. Call `ask_question` in Arabic asking which workflow they want to start right now so they can launch in one click!
@@ -85,6 +85,8 @@ Inside each project folder, enforce this clean 5-folder layout so the user can j
 | **`03-style-ui-card`** | Backbone for talking-head tutorials, steps, A vs B comparisons, stats, code/prompts, logos, speaker morphs, and Shorts. | HyperFrames + GSAP (`window.__timelines`) |
 | **`04-style-whiteboard`** | Conceptual mental models, system architectures, workflows, analogies, myth strike-throughs, and big-picture recaps. | HyperFrames + Local `Rough.js` (fixed seeds) + GSAP stroke draw |
 | **`05-style-3d-threejs`** | Exploded/cutaway stack diagrams, floating device/product mockups, spatial network dives, and high-impact chapter payoffs. | HyperFrames + Local `Three.js` (`hf-seek` + `window.__hf.buildReady`) |
+| **`10-style-pro-3d`** | Premium cinematic 3D: photoreal car/product renders (PBR clearcoat + HDRI + path-traced export), real objects captured as Gaussian Splats from a phone orbit, Blender hero shots via MCP. | Three.js + `three-gpu-pathtracer` / Spark splats / Blender MCP |
+| **`11-style-on-location`** | Real footage shot in car showrooms, exhibitions, malls, events, real estate, streets: tracked Arabic callouts & spec HUDs, 3D inserts via camera solve, text-behind-subject, 2.5D parallax, speed ramps, light sweeps. | CoTracker3 / SAM 2 / VGGT-GLOMAP / Depth Anything V2 + HyperFrames |
 | **`02-long-to-shorts`** | Mining standalone high-retention vertical (`9:16`) Shorts/Reels/TikTok clips out of a long-form (`16:9`) video or podcast, with 5 tailored vertical recomposition patterns. | HyperFrames `1080×1920` + Cross-platform Safe Zones + Word Captions |
 | **Custom / Open Web Style** | Topic demands a bespoke look (e.g., editorial collage, data journalism, maps, cinematic kinetic type, or researched visual trend). | HyperFrames Registry + `style-sampling` + local JS/SVG/Canvas libs |
 
