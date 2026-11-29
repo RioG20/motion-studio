@@ -35,7 +35,8 @@ If the user invokes `01-video-director` without attaching/naming a file or topic
 - `CAPTIONS`: `auto` (`9:16` = word-by-word ON; `16:9` = keyword callouts only).
 - `CUTOUT`: `off` (speaker remains in a rounded video card).
 - `SFX`: `on`. `MUSIC`: `off` (enable only if requested).
-- `REVIEW_GATE`: `on` (stop ONCE after Phase 6 proof frames for user approval/notes).
+- `REVIEW_GATE`: `on` (stop ONCE after Phase 6 proof frames for user approval/notes). Set `REVIEW_GATE: off` (or when the user says `"بدون ما ترجعلي في أي شيء"` / `"اشتغل بنفسك للنهاية"` / `"no stops"`) to skip **both** Phase 1.5 consultation AND the Phase 6 pause — still run Phase 6 self-critique + Phase 8 QA internally, fix every issue autonomously, and deliver the finished MP4 directly in `05-out/`.
+- `MULTI_CLIP`: `auto` (when the user attaches multiple videos, e.g. 2–10 clips: inspect every clip's contact sheet + audio first, infer their narrative relationship — A-Roll + B-Roll, showroom walkaround angles, or sequential story beats — build a unified `02-plan/shot_log.md`, open on the strongest hook moment, and edit them into ONE cohesive finished video using the best-fit styles and local GPU/VFX tools available).
 - `REFERENCE`: if a `reference/` folder exists, inspect it via contact sheets for layout grammar, pacing, and density, then elevate it — never copy frame for frame.
 
 ## 2. Non-Negotiable Rules
