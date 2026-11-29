@@ -59,7 +59,7 @@ def homography_to_matrix3d(H: np.ndarray) -> str:
         0.0,     0.0,     1.0, 0.0,
         H[0, 2], H[1, 2], 0.0, H[2, 2],
     ]
-    return "matrix3d(" + ",".join(f"{v:.8f}" for v in vals) + ")"
+    return "matrix3d(" + ",".join(f"{v:.10g}" for v in vals) + ")"
 
 
 def moving_average_3d(arr: np.ndarray, k: int) -> np.ndarray:
