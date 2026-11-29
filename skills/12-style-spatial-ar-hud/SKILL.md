@@ -55,9 +55,9 @@ Both produce the exact same `planar_track.json` containing per-frame `CSS matrix
 
 ## 4. Foreground Occlusion Matte (Hand / Subject in Front of HUD)
 
-Choose the lightest clean option that fits the shot:
-- **Whole foreground subject (person / hand + torso)**: `npx hyperframes remove-background` (`/media-use`) → outputs transparent WebM directly.
-- **Specific hand, stylus, or car part**: Run **SAM 2** (`facebookresearch/sam2`) with a click prompt on the hand/car → export binary masks → compose RGBA VP9 WebM via FFmpeg (`alphamerge` + `-c:v libvpx-vp9 -pix_fmt yuva420p`) and mount on Layer 3 (`z-index: 30`, `data-layout-allow-occlusion`).
+Check `brand.md` and existing local GPU environments FIRST for pre-installed video matting/segmentation tools before installing anything new:
+- **Best quality (if installed locally, e.g., in an AI video toolkit)**: **`MatAnyone`** (flicker-free temporal video alpha matting) or **`SAM 3` / `SAM 2`** (text- or click-prompted mask for `"hand"`, `"stylus"`, `"car"`, `"person"`) → export binary/alpha masks → compose RGBA VP9 WebM via FFmpeg (`alphamerge` + `-c:v libvpx-vp9 -pix_fmt yuva420p`) and mount on Layer 3 (`z-index: 30`, `data-layout-allow-occlusion`).
+- **Fast frame/subject cutout**: `BiRefNet` / `rembg` (if installed locally) OR `npx hyperframes remove-background` (`/media-use`).
 - **Fallback (if occlusion isn't needed on a shot)**: Place floating AR panels cleanly in open airspace next to the subject so nothing awkwardly clips through them.
 
 ## 5. Design & Arabic Legibility Guardrails

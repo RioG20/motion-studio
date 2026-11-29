@@ -100,8 +100,16 @@ Future expansion (Math/Manim, SaaS Launch/Remotion, Blender 3D) follows [referen
 
 - **Phase 0 — Environment Check (Idempotent)**:
   Verify `node >= 22`, `ffmpeg`/`ffprobe`, `python` (+ `faster_whisper`, `PIL`), and HyperFrames CLI launcher (`node "<SKILLS>/hyperframes/scripts/plugin-cli.mjs"`). Do not reinstall tools or skills already present.
-- **Phase 1 — Probe, Transcribe & Deeply Understand** (`06-core-editorial`):
-  Produce `transcript.json`, Terminology Glossary, and initial `brief.md`. Analyze the actual content, tone, visual opportunities, and notable moments BEFORE proposing anything.
+- **Phase 1 — Probe, Inspect Footage & Auto-Select Direction** (`06-core-editorial`):
+  - Probe video/audio, sample a quick visual contact sheet (6–12 frames) for any video input, transcribe speech, and write `transcript.json`, Terminology Glossary, and initial `brief.md`.
+  - **Automatic Footage-Driven Style Diagnosis**: Never force a default preset blindly. Study what is ACTUALLY in the footage and automatically select the best-fit style(s) or hybrid blend to propose in Phase 1.5:
+    - *Talking-head / tutorial / screen explanation* → `03-style-ui-card` (+ `04-style-whiteboard` / `05-style-3d-threejs` for diagrams).
+    - *Car showroom, exhibition, mall, real estate, restaurant, or outdoor product footage* → `11-style-on-location` (+ `10-style-pro-3d` for 3D splat/hero inserts + `12-style-spatial-ar-hud` for floating glass specs).
+    - *POV hands, desk, device, car interior, or interactive demo* → `12-style-spatial-ar-hud` (3-layer Spatial AR HUD + planar tracking + hand/object occlusion).
+    - *Product reveal / 3D model / architecture showcase* → `10-style-pro-3d`.
+    - *Long horizontal episode requested as vertical clips* → `02-long-to-shorts`.
+    - *Religious / Hadith / Tafsir / Verified Documentary* → `08-core-sources` + dignified editorial or hybrid blend.
+  - **Local GPU / VFX Toolkit Discovery**: Check `brand.md` (`GPU_PYTHON` / local VFX toolkits) and existing Conda/AI environments for pre-installed video matting (`MatAnyone`, `SAM 3`/`SAM 2`, `BiRefNet`, `rembg`), depth/camera (`Depth Anything V3/V2`), pose (`DWPose`), or vocal separation (`Roformer`) — reuse them freely instead of reinstalling or falling back to basic CPU cutouts!
 - **Phase 1.5 — Smart Arabic Creative Consultation** (`references/creative-consultation.md`):
   Share a concise Arabic read of the video/audio/topic + your tailored creative recommendations (including ideas beyond the 3 defaults when the topic merits it), then ask `2–4` dynamic, project-specific Arabic questions via `ask_question` so the user can approve your recommendation in one click or steer freely. *(Skip only if the user explicitly requested zero-questions auto mode.)*
 - **Phase 2 — Editorial Cut & Audio Master** (`06-core-editorial`):

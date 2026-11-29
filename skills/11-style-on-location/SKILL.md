@@ -48,7 +48,7 @@ Read [references/shooting-guide.md](./references/shooting-guide.md). Key points:
 - Vertical: reframe with the subject centred, callouts inside `y: 288..1248`.
 
 ## 4. Tooling setup (reuse existing GPU env first — never reinstall blindly)
-- **Check existing Conda / venv environments FIRST** (`conda env list --json`, plus any `GPU_PYTHON` noted in local `brand.md`): reuse any existing Python environment that already has `torch` (with `torch.cuda.is_available() == True`), `transformers`, and `imageio` instead of downloading a duplicate multi-GB PyTorch CUDA build!
+- **Check existing Conda / venv environments & local VFX toolkits FIRST** (`conda env list --json`, plus any `GPU_PYTHON` / local preprocessing modules listed in `brand.md`): reuse pre-installed CUDA `torch`, `MatAnyone`, `SAM 3`/`SAM 2`, `BiRefNet`, `Depth Anything V3/V2`, `DWPose`, `RAFT`, and `Roformer` freely instead of downloading duplicate multi-GB models!
 - Only if NO CUDA-enabled environment exists anywhere on the machine: install PyTorch with CUDA matching the GPU (RTX 50-series needs CUDA 12.8+ builds), then `pip install imageio[ffmpeg] av transformers`.
 - CoTracker3 and Depth Anything V2 download their weights on first run (internet needed once).
 - SAM 2 (`facebookresearch/sam2`) and VGGT (`facebookresearch/vggt`) are optional heavier installs; offer them only when the beat needs them.
