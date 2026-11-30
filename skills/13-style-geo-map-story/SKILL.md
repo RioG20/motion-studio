@@ -36,13 +36,19 @@ Turns geographic, historical, geological, or geopolitical stories into viral hig
    - Wrap the basemap + SVG overlays inside one `#map-stage` container and ease smooth zooms/pans (`scale` + `x/y`, `power2.inOut`) to focus on straits, seams, or cities, then pull back for the final big-picture payoff.
    - On `9:16` Shorts, place crisp single-line Arabic captions (with strong dark outline/shadow) in the **upper safe zone** (`y: 295..380`) so the center map stays 100% clear!
 
-## 2. Two Complementary Production Pipelines
+## 2. Three Flexible Camera & Map Pipelines (Creative Freedom — Never Lock to Space!)
+
+**Important Creative Freedom Rule:** Do **NOT** force every geo-map video to open from Space (`3D Globe`). Choose the camera style that best serves the story — or combine multiple perspectives seamlessly:
+- **Flat Aviation / Tactical Map (`pitch: 0°`)**: Like an aircraft flight-display or military command radar (clean horizontal flat map with grid coordinates, compass rose, radar sweeps, and crisp vector overlays) — ideal for battles, trade routes, real estate plots, or modern geopolitics.
+- **2.5D / 3D Drone Terrain Perspective (`pitch: 55°–72°` + dynamic `bearing` orbit)**: Fly *inside* the map and tilt the camera to reveal real 3D mountains, ridges, and valleys using AWS Mapzen Terrarium DEM elevation, orbiting around key hills or flanking maneuvers!
+- **3D Globe-from-Space Dive (`PROJECTION=globe`, Optional)**: Use only when global/continental scale genuinely elevates the hook.
+- **Live JavaScript Tactical & Motion Layers**: Composite deterministic JS/Canvas/SVG/Three.js animations (army formations, archer firing arcs, sweeping flanking arrows, radar waves, 3D shields, particles) locked pixel-sharp to every frame via `coords_per_frame.json`!
 
 | Pipeline | Best For | Engine |
 | :--- | :--- | :--- |
-| **A — High-Res Map Plate + Cutout Landmasses + Historical Borders** | Stage-by-stage explainers, moving/splitting islands/empires, routes, zooms, Shorts & long docs (works immediately with Python + PIL, zero browser overhead). | `scripts/fetch_map_plate.py` (Esri/Carto tiles + Natural Earth / `aourednik/historical-basemaps` GeoJSON) → `map_plate.png` + `map_vectors.json` + cutout PNGs. |
-| **B — 3D Globe-from-Space Dive (`PROJECTION=globe`)** | Opening shot zooming from Earth in a starfield down to a specific country, strait, or city street. | HyperFrames built-in `scripts/bake-basemap.mjs` (MapLibre GL JS + Chrome + `puppeteer-core`) → all-intra MP4 + `<NAME>-coords.json`. |
-| **C — 3D Pitched Mountain/Terrain Flyover (Optional)** | Dramatic mountain ridges, valleys, or battles over rugged topography. | MapLibre GL JS + free AWS Terrarium DEM (`elevation-tiles-prod/terrarium/{z}/{x}/{y}.png`) + Esri satellite + hillshade baked via headless Chrome. |
+| **A — High-Res Flat Map Plate + Cutout Landmasses + Historical Borders** | Stage-by-stage explainers, moving/splitting islands/empires, flat tactical routes, Shorts & long docs (fast Python + PIL, zero browser overhead). | `scripts/fetch_map_plate.py` (Esri/Carto tiles + Natural Earth / `aourednik/historical-basemaps` GeoJSON) → `map_plate.png` + `map_vectors.json` + cutout PNGs. |
+| **B — 3D Globe-from-Space Dive (`PROJECTION=globe`, Optional)** | Optional opening shot zooming from Earth in space down to a country or region. | HyperFrames built-in `scripts/bake-basemap.mjs` (MapLibre GL JS + Chrome + `puppeteer-core`) → all-intra MP4 + `<NAME>-coords.json`. |
+| **C — 2.5D/3D Drone Terrain Flyover + Flat Tactical Transitions (`bake_terrain_drone.mjs`)** | Battles over real mountain ridges, valleys, coastal real estate drone reveals, dynamic `pitch` (`0° → 68°`) and `bearing` (`360°` orbit) moves with per-frame 3D terrain-locked JS overlays! | `scripts/bake_terrain_drone.mjs --config camera_plan.json` (MapLibre GL JS v5 + free AWS Terrarium DEM + Esri satellite/Carto dark + hillshade) → all-intra MP4 (`-g 1`) + `coords_per_frame.json` (exact 3D screen `(x, y)` per landmark on EVERY frame!). |
 
 ## 3. Running `fetch_map_plate.py` (Pipeline A)
 
@@ -57,7 +63,23 @@ python "<SKILL_DIR>/scripts/fetch_map_plate.py" \
 - Supports `--scale 50m|10m` (`10m` for ultra-crisp zoomed-in islands/straits) and `--geojson <path_or_url>` for **historical empires** from `aourednik/historical-basemaps` (see [references/historical-datasets.md](./references/historical-datasets.md)).
 - Outputs `map_plate.png`, `map_vectors.json` (SVG `<path d="...">` + projected point `(x, y)` pixels + bounding boxes), and `cutout_<Country>.png` (RGBA transparent satellite cutouts ready to animate independently!).
 
-## 4. Historical Accuracy & Source Verification
+## 4. Pre-Flight Creative Questions & Mode Matrix (When Directing a New Map Video)
+
+Before building a geo-map project (unless the user explicitly requested full autonomous mode), ask up to **3 concise questions** so the camera language matches the story:
+
+1. **زاوية البداية والمنظور (Opening Perspective — Never Default-Lock to Space!)**:
+   - **خريطة مسطحة تكتيكية (`Flat Aviation / Tactical`, `pitch: 0°`)** — مثل شاشة الطائرة أو خريطة القيادة الاستراتيجية.
+   - **تضاريس ثلاثية الأبعاد بمنظور درون (`2.5D / 3D Drone Terrain`, `pitch: 55°–72°` + `bearing` orbit)** — لإبراز الجبال والأودية والالتفافات الميدانية أو الإعلانات العقارية.
+   - **غوص من الفضاء (`3D Globe`, اختياري)** — فقط عندما يخدم البعد القاري أو العالمي.
+2. **عمق الاستعراض من قلب الحدث (`In-Scene Immersion`)**:
+   - **خريطة تكتيكية + محاكاة JavaScript حية (`Canvas / SVG / Three.js`)**: تشكيلات جيوش، أسهم رماة قوسية، موجات رادار، التفاف فرسان، حدود قطع أراضٍ ومسافات.
+   - **هجين مع لقطة خاطفة من قلب الميدان (`Heart-of-Event Cutaway`)**: إدماج لوحة تاريخية/جوية `2.5D` أو مقطع فيديو قصير (عبر `Veo / WanGP / image-generator`) عند ذروة الحدث ثم العودة السلسة للخريطة ثلاثية الأبعاد.
+3. **طابع الخريطة (`Map Aesthetic`)**:
+   - **أقمار صناعية + تظليل تضاريس (`Satellite + DEM Hillshade`)** للغزوات والتاريخ والعقارات.
+   - **رادار تكتيكي داكن (`Tactical Dark`)** للتحليل الجيوسياسي والعسكري.
+   - **خريطة طيران فاتحة (`Aviation Light`)** للرحلات والمسارات والتقارير الاقتصادية.
+
+## 5. Historical Accuracy & Source Verification
 
 - **Always pair with `08-core-sources` (Tier 2)** for historical dates, empire extents, geological timelines, distances, and city coordinates — never invent historical years or inaccurate borders.
 - Read [references/geo-map-template.md](./references/geo-map-template.md) for the complete HyperFrames map composition template (cutout landmass animation, ticking year counter, SVG route draw-on, and camera zoom) and [references/historical-datasets.md](./references/historical-datasets.md) for verified open-source GeoJSON & historical empire URLs.

@@ -64,3 +64,9 @@ Check for a pre-downloaded local font library first (`./fonts/`, `../fonts/`, or
 
 - In **Whiteboard Sketch** scenes, do NOT rely on Latin handwriting fonts for Arabic; keep `Cairo` / `IBM Plex Sans Arabic` with organic hand-drawn Rough.js underlines, circles, boxes, and arrows around clean Arabic typography.
 - In **3D Three.js** scenes, render crisp Arabic callouts/labels in the HTML/CSS overlay layer on top of the `<canvas>` (or via high-DPI canvas texture only when pinned onto a 3D surface) so Arabic shaping stays razor-sharp.
+
+## 6. Arabic TTS Pronunciation & Pause Hygiene (Zero `-at` Slip Rule)
+
+- Whenever generating Arabic voiceover with TTS (e.g., `gemini-3.8-flash-tts`), **NEVER** place a period (`.`) or long pause right after an un-diacritized word ending in `ة` (*taa marbuta*, such as `المدينة المنورة` or `الهجرة`), which can cause TTS models to mispronounce the stop as `-at` (`المنورتْ` instead of `المنوَّرَه`).
+- **Always** add explicit pronunciation guidance in the TTS prompt (*"تُلفظ التاء المربوطة عند الوقف هاءً ساكنةً واضحةً، كقولنا: المنوّرة = المنوّرَه، وليس المنوّرت، مع التزام التشكيل الفصيح"*) AND diacritize key proper nouns and pause-adjacent words (`الْمَدِينَةِ الْمُنَوَّرَةِ`, `جَبَلِ أُحُدٍ`, `جَبَلِ الرُّمَاةِ`).
+- **Mandatory Post-TTS Audit**: Check `faster-whisper` word timestamps + pause gaps AND inspect any `ة`-ending proper nouns before locking the final mix.
