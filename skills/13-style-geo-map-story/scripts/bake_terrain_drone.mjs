@@ -1,15 +1,19 @@
 #!/usr/bin/env node
 /**
- * bake_terrain_drone.mjs — Deterministic 2.5D / 3D Drone Terrain & Flat Tactical Map Baker
+ * bake_terrain_drone.mjs — Deterministic 2.5D / 3D Drone Terrain, Flat Tactical & Historical-Relief Baker
  *
- * Bakes a real-imagery MapLibre GL JS v5 camera choreography (Flat Tactical Aviation Map,
- * 2.5D/3D Pitched Mountain Terrain Flyover with real AWS Mapzen Terrarium DEM elevation,
- * dynamic pitch/bearing drone orbits, and atmospheric sky) into an all-intra MP4 (-g 1)
- * PLUS per-frame 3D terrain-projected screen coordinates (`coords_per_frame.json`) so
- * HyperFrames JS/Canvas/SVG tactical overlays stick pixel-sharp to 3D mountains & valleys!
+ * Supports:
+ *  - "satellite"          : Modern Esri World Imagery + 3D AWS Terrarium DEM + Hillshade
+ *  - "historical-relief"  : ZERO modern roads/cities! Pure real 3D AWS Terrarium DEM
+ *                           with MapLibre v5 color-relief hypsometric desert/parchment elevation
+ *                           + strong hillshade (authentic ancient/historical topography!)
+ *  - "tactical-dark"      : Carto Dark + optional 3D DEM
+ *  - "tactical-light"     : Carto Light (aviation flight-display) + optional 3D DEM
  *
- * Usage:
- *   node bake_terrain_drone.mjs --config path/to/camera_plan.json
+ * Hardened against distant black unloaded tiles & steep-cliff backface gaps:
+ *  - Matches background/fog/sky to terrain palette (never black behind desert mountains)
+ *  - Pre-warms tiles every ~1.5s along the entire camera path before recording frame 0
+ *  - Waits for full WebGL tile decode before capturing every frame
  */
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
@@ -28,12 +32,9 @@ const useSoftware = args.includes("--software");
 const cfgPath = resolve(args[cfgIdx + 1]);
 const cfg = JSON.parse(readFileSync(cfgPath, "utf8"));
 
-// --- Resolve puppeteer-core ---
 async function loadPuppeteer() {
   const candidates = [];
-  if (process.env.HYPERFRAMES_PUPPETEER_CORE) {
-    candidates.push(process.env.HYPERFRAMES_PUPPETEER_CORE);
-  }
+  if (process.env.HYPERFRAMES_PUPPETEER_CORE) candidates.push(process.env.HYPERFRAMES_PUPPETEER_CORE);
   try {
     const globalRoot = execSync("npm root -g", { encoding: "utf8" }).trim();
     if (globalRoot) candidates.push(join(globalRoot, "puppeteer-core"));
@@ -59,21 +60,17 @@ async function loadPuppeteer() {
       }
     }
   }
-  throw new Error(
-    "puppeteer-core not found. Install globally: npm install -g puppeteer-core"
-  );
+  throw new Error("puppeteer-core not found. Install globally: npm install -g puppeteer-core");
 }
 
-// --- Resolve Chrome ---
 function resolveChrome() {
   if (process.env.CHROME && existsSync(process.env.CHROME)) return process.env.CHROME;
   const winPaths = [
     "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
     "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
-    join(homedir(), "AppData", "Local", "Google", "Chrome", "Application", "chrome.exe"),
+    join(homedir(), "AppData", "Local", "Google\\Chrome\\Application\\chrome.exe"),
   ];
   for (const p of winPaths) if (existsSync(p)) return p;
-
   const exe = process.platform === "win32" ? "chrome-headless-shell.exe" : "chrome-headless-shell";
   const cacheBase = join(homedir(), ".cache", "puppeteer", "chrome-headless-shell");
   if (existsSync(cacheBase)) {
@@ -86,11 +83,7 @@ function resolveChrome() {
       } catch {}
     }
   }
-  for (const p of [
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/usr/bin/google-chrome",
-    "/usr/bin/chromium",
-  ]) {
+  for (const p of ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"]) {
     if (existsSync(p)) return p;
   }
   throw new Error("Chrome binary not found. Set CHROME env var.");
@@ -102,15 +95,28 @@ const FPS = cfg.fps || 30;
 const DURATION = cfg.duration || 10;
 const TOTAL_FRAMES = Math.max(1, Math.round(FPS * DURATION));
 const STYLE = cfg.style || "satellite";
-const TERRAIN = cfg.terrain || { enabled: true, exaggeration: 2.2, hillshade: true };
+const TERRAIN = cfg.terrain || { enabled: true, exaggeration: 1.75, hillshade: true };
 const KEYFRAMES = cfg.keyframes || [];
 const POINTS = cfg.points || {};
 const OUT_VIDEO = resolve(dirname(cfgPath), cfg.outVideo || "terrain_drone.mp4");
 const OUT_COORDS = resolve(dirname(cfgPath), cfg.outCoords || "terrain_coords.json");
 
-if (!KEYFRAMES.length) {
-  throw new Error("camera_plan.json must contain at least one keyframe.");
-}
+// Elevation color ramp for historical-relief (overridable in config for sea-level vs highland regions!)
+const RELIEF_RAMP = cfg.reliefColors || [
+  "interpolate", ["linear"], ["elevation"],
+  -50,  "#2a4654",
+  0,    "#3b5d6c",
+  10,   "#d7c29e",
+  580,  "#cfb892",
+  625,  "#c6ab81",
+  670,  "#b9986d",
+  740,  "#a47e54",
+  840,  "#8b623f",
+  960,  "#6f4a2e",
+  1120, "#593822"
+];
+
+if (!KEYFRAMES.length) throw new Error("camera_plan.json must contain at least one keyframe.");
 
 mkdirSync(dirname(OUT_VIDEO), { recursive: true });
 mkdirSync(dirname(OUT_COORDS), { recursive: true });
@@ -123,6 +129,9 @@ const TILE_TEMPLATES = {
 };
 const TILES = TILE_TEMPLATES[STYLE] || STYLE;
 const DEM_TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+const BG_COLOR =
+  cfg.bgColor ||
+  (STYLE === "historical-relief" ? "#c2a880" : STYLE === "tactical-dark" ? "#0b1117" : "#7d6d58");
 
 const PAGE = `<!doctype html>
 <html>
@@ -132,18 +141,28 @@ const PAGE = `<!doctype html>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: ${WIDTH}px; height: ${HEIGHT}px; overflow: hidden; background: #070d12; }
+  html, body { width: ${WIDTH}px; height: ${HEIGHT}px; overflow: hidden; background: ${BG_COLOR}; }
   #map { position: absolute; inset: 0; width: ${WIDTH}px; height: ${HEIGHT}px; }
   .maplibregl-control-container { display: none !important; }
+  /* Subtle warm antique parchment grain for historical-relief mode */
+  ${STYLE === "historical-relief" ? `
+  #parchment-tint {
+    position: absolute; inset: 0; pointer-events: none; z-index: 5;
+    background:
+      radial-gradient(circle at 50% 48%, rgba(255, 244, 214, 0.06) 0%, rgba(72, 46, 20, 0.22) 100%);
+    mix-blend-mode: multiply;
+  }` : ""}
 </style>
 </head>
 <body>
 <div id="map"></div>
+${STYLE === "historical-relief" ? '<div id="parchment-tint"></div>' : ""}
 <script>
   const KEYFRAMES = ${JSON.stringify(KEYFRAMES)};
   const POINTS = ${JSON.stringify(POINTS)};
   const TERRAIN = ${JSON.stringify(TERRAIN)};
   const STYLE_NAME = ${JSON.stringify(STYLE)};
+  const RELIEF_RAMP = ${JSON.stringify(RELIEF_RAMP)};
 
   function easeFn(name, x) {
     x = Math.max(0, Math.min(1, x));
@@ -151,7 +170,6 @@ const PAGE = `<!doctype html>
     if (name === "sine") return -(Math.cos(Math.PI * x) - 1) / 2;
     if (name === "out") return 1 - Math.pow(1 - x, 3);
     if (name === "in") return x * x * x;
-    // default cubic inOut
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   }
 
@@ -176,54 +194,61 @@ const PAGE = `<!doctype html>
     return last;
   }
 
-  const sources = {
-    base: {
-      type: "raster",
-      tiles: [${JSON.stringify(TILES)}],
-      tileSize: 256,
-      maxzoom: 18
-    }
-  };
+  const sources = {};
   const layers = [
-    { id: "bg", type: "background", paint: { "background-color": "#070d12" } },
-    {
+    { id: "bg", type: "background", paint: { "background-color": ${JSON.stringify(BG_COLOR)} } }
+  ];
+
+  if (STYLE_NAME === "historical-relief") {
+    // Pure historical 3D relief: ZERO modern roads, ZERO modern cities!
+    sources.dem = { type: "raster-dem", tiles: [${JSON.stringify(DEM_TILES)}], encoding: "terrarium", tileSize: 256, maxzoom: 14 };
+    sources.reliefdem = { type: "raster-dem", tiles: [${JSON.stringify(DEM_TILES)}], encoding: "terrarium", tileSize: 256, maxzoom: 14 };
+    sources.hilldem = { type: "raster-dem", tiles: [${JSON.stringify(DEM_TILES)}], encoding: "terrarium", tileSize: 256, maxzoom: 14 };
+    layers.push({
+      id: "color-relief",
+      type: "color-relief",
+      source: "reliefdem",
+      paint: { "color-relief-color": RELIEF_RAMP, "color-relief-opacity": 1 }
+    });
+    layers.push({
+      id: "hillshade",
+      type: "hillshade",
+      source: "hilldem",
+      paint: {
+        "hillshade-exaggeration": TERRAIN.hillshadeExaggeration ?? 0.72,
+        "hillshade-shadow-color": "#3d2817",
+        "hillshade-highlight-color": "#fff4d6",
+        "hillshade-accent-color": "#6b4827",
+        "hillshade-illumination-direction": 310
+      }
+    });
+  } else {
+    sources.base = { type: "raster", tiles: [${JSON.stringify(TILES)}], tileSize: 256, maxzoom: 18 };
+    layers.push({
       id: "base",
       type: "raster",
       source: "base",
       paint: STYLE_NAME === "satellite"
-        ? { "raster-contrast": 0.08, "raster-saturation": -0.05, "raster-brightness-max": 0.96 }
+        ? { "raster-contrast": 0.06, "raster-saturation": -0.04, "raster-brightness-max": 0.96 }
         : {}
-    }
-  ];
-
-  if (TERRAIN.enabled) {
-    sources.dem = {
-      type: "raster-dem",
-      tiles: [${JSON.stringify(DEM_TILES)}],
-      encoding: "terrarium",
-      tileSize: 256,
-      maxzoom: 14
-    };
-    if (TERRAIN.hillshade !== false) {
-      sources.hilldem = {
-        type: "raster-dem",
-        tiles: [${JSON.stringify(DEM_TILES)}],
-        encoding: "terrarium",
-        tileSize: 256,
-        maxzoom: 14
-      };
-      layers.push({
-        id: "hillshade",
-        type: "hillshade",
-        source: "hilldem",
-        paint: {
-          "hillshade-exaggeration": TERRAIN.hillshadeExaggeration ?? 0.42,
-          "hillshade-shadow-color": "#0c141c",
-          "hillshade-highlight-color": "#fff5dc",
-          "hillshade-accent-color": "#2b2114",
-          "hillshade-illumination-direction": 315
-        }
-      });
+    });
+    if (TERRAIN.enabled) {
+      sources.dem = { type: "raster-dem", tiles: [${JSON.stringify(DEM_TILES)}], encoding: "terrarium", tileSize: 256, maxzoom: 14 };
+      if (TERRAIN.hillshade !== false) {
+        sources.hilldem = { type: "raster-dem", tiles: [${JSON.stringify(DEM_TILES)}], encoding: "terrarium", tileSize: 256, maxzoom: 14 };
+        layers.push({
+          id: "hillshade",
+          type: "hillshade",
+          source: "hilldem",
+          paint: {
+            "hillshade-exaggeration": TERRAIN.hillshadeExaggeration ?? 0.42,
+            "hillshade-shadow-color": "#2b2116",
+            "hillshade-highlight-color": "#fff5dc",
+            "hillshade-accent-color": "#4a3925",
+            "hillshade-illumination-direction": 315
+          }
+        });
+      }
     }
   }
 
@@ -234,26 +259,26 @@ const PAGE = `<!doctype html>
       version: 8,
       sources,
       layers,
-      terrain: TERRAIN.enabled ? { source: "dem", exaggeration: TERRAIN.exaggeration ?? 2.2 } : undefined,
+      terrain: TERRAIN.enabled ? { source: "dem", exaggeration: TERRAIN.exaggeration ?? 1.75 } : undefined,
       sky: {
-        "sky-color": ${JSON.stringify(cfg.skyColor || "#0b1926")},
-        "horizon-color": ${JSON.stringify(cfg.horizonColor || "#3a3226")},
-        "fog-color": ${JSON.stringify(cfg.fogColor || "#2a241b")},
-        "sky-horizon-blend": 0.65,
-        "horizon-fog-blend": 0.55,
-        "fog-ground-blend": 0.72
+        "sky-color": ${JSON.stringify(cfg.skyColor || (STYLE === "historical-relief" ? "#4e4132" : "#22303c"))},
+        "horizon-color": ${JSON.stringify(cfg.horizonColor || (STYLE === "historical-relief" ? "#c9b087" : "#9c886f"))},
+        "fog-color": ${JSON.stringify(cfg.fogColor || (STYLE === "historical-relief" ? "#bfa67e" : "#877660"))},
+        "sky-horizon-blend": 0.72,
+        "horizon-fog-blend": 0.75,
+        "fog-ground-blend": 0.85
       }
     },
     center: [first.lng, first.lat],
     zoom: first.zoom,
     pitch: first.pitch,
     bearing: first.bearing,
-    maxPitch: 85,
+    maxPitch: 75,
     interactive: false,
     attributionControl: false,
     fadeDuration: 0,
     preserveDrawingBuffer: true,
-    maxTileCacheSize: 8000,
+    maxTileCacheSize: 10000,
     canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true }
   });
 
@@ -261,21 +286,16 @@ const PAGE = `<!doctype html>
 
   window.__setTime = (t) => {
     const c = camAtTime(t);
-    map.jumpTo({
-      center: [c.lng, c.lat],
-      zoom: c.zoom,
-      pitch: c.pitch,
-      bearing: c.bearing
-    });
+    map.jumpTo({ center: [c.lng, c.lat], zoom: c.zoom, pitch: c.pitch, bearing: c.bearing });
     return c;
   };
 
-  window.__waitIdle = (ms = 8000) => new Promise((res) => {
+  window.__waitIdle = (ms = 9000, settleMs = 45) => new Promise((res) => {
     const t0 = performance.now();
     (function poll() {
       if (map.loaded() && map.areTilesLoaded()) {
         map.triggerRepaint();
-        requestAnimationFrame(() => requestAnimationFrame(() => res(false)));
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => res(false), settleMs)));
         return;
       }
       if (performance.now() - t0 > ms) {
@@ -283,7 +303,7 @@ const PAGE = `<!doctype html>
         requestAnimationFrame(() => res(true));
         return;
       }
-      setTimeout(poll, 35);
+      setTimeout(poll, 40);
     })();
   });
 
@@ -301,8 +321,7 @@ const PAGE = `<!doctype html>
 
 const puppeteer = await loadPuppeteer();
 const chromePath = resolveChrome();
-console.log(`[terrain-drone] Chrome: ${chromePath}`);
-console.log(`[terrain-drone] Baking ${TOTAL_FRAMES} frames (${DURATION}s @ ${FPS}fps, ${WIDTH}x${HEIGHT}) -> ${OUT_VIDEO}`);
+console.log(`[terrain-drone] Style=${STYLE} | ${TOTAL_FRAMES} frames (${DURATION}s @ ${FPS}fps, ${WIDTH}x${HEIGHT}) -> ${OUT_VIDEO}`);
 
 const launchArgs = [
   "--no-sandbox",
@@ -323,7 +342,6 @@ const browser = await puppeteer.launch({
   args: launchArgs,
 });
 
-// Spawn FFmpeg stdin pipe for all-intra H.264 MP4 (-g 1 for instant seeking in HyperFrames)
 const ff = spawn("ffmpeg", [
   "-y",
   "-hide_banner",
@@ -356,16 +374,19 @@ try {
   await page.setContent(PAGE, { waitUntil: "load" });
   await page.evaluate(() => window.__ready);
 
-  // Pre-warm tiles at keyframe positions so tiles cache immediately
-  for (const kf of KEYFRAMES) {
-    await page.evaluate((t) => window.__setTime(t), kf.t);
-    await page.evaluate(() => window.__waitIdle(12000));
+  // Pre-warm tiles every 1.5s across the ENTIRE camera path so distant horizon tiles behind mountains are 100% cached!
+  const step = Math.max(1.5, DURATION / 16);
+  for (let wt = 0; wt <= DURATION; wt += step) {
+    await page.evaluate((t) => window.__setTime(t), Math.min(wt, DURATION));
+    await page.evaluate(() => window.__waitIdle(12000, 120));
   }
+  await page.evaluate(() => window.__setTime(0));
+  await page.evaluate(() => window.__waitIdle(12000, 150));
 
   for (let i = 0; i < TOTAL_FRAMES; i++) {
     const t = i / FPS;
     await page.evaluate((tt) => window.__setTime(tt), t);
-    const timedOut = await page.evaluate((ms) => window.__waitIdle(ms), i === 0 ? 12000 : 4500);
+    const timedOut = await page.evaluate((ms) => window.__waitIdle(ms, 20), i === 0 ? 12000 : 6000);
     if (timedOut) timedOutFrames++;
 
     const pts = await page.evaluate(() => window.__projectAll());

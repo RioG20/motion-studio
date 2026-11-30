@@ -48,7 +48,7 @@ Turns geographic, historical, geological, or geopolitical stories into viral hig
 | :--- | :--- | :--- |
 | **A — High-Res Flat Map Plate + Cutout Landmasses + Historical Borders** | Stage-by-stage explainers, moving/splitting islands/empires, flat tactical routes, Shorts & long docs (fast Python + PIL, zero browser overhead). | `scripts/fetch_map_plate.py` (Esri/Carto tiles + Natural Earth / `aourednik/historical-basemaps` GeoJSON) → `map_plate.png` + `map_vectors.json` + cutout PNGs. |
 | **B — 3D Globe-from-Space Dive (`PROJECTION=globe`, Optional)** | Optional opening shot zooming from Earth in space down to a country or region. | HyperFrames built-in `scripts/bake-basemap.mjs` (MapLibre GL JS + Chrome + `puppeteer-core`) → all-intra MP4 + `<NAME>-coords.json`. |
-| **C — 2.5D/3D Drone Terrain Flyover + Flat Tactical Transitions (`bake_terrain_drone.mjs`)** | Battles over real mountain ridges, valleys, coastal real estate drone reveals, dynamic `pitch` (`0° → 68°`) and `bearing` (`360°` orbit) moves with per-frame 3D terrain-locked JS overlays! | `scripts/bake_terrain_drone.mjs --config camera_plan.json` (MapLibre GL JS v5 + free AWS Terrarium DEM + Esri satellite/Carto dark + hillshade) → all-intra MP4 (`-g 1`) + `coords_per_frame.json` (exact 3D screen `(x, y)` per landmark on EVERY frame!). |
+| **C — 2.5D/3D Drone Terrain Flyover + Historical-Relief Mode (`bake_terrain_drone.mjs`)** | Battles over real mountain ridges, valleys, coastal real estate drone reveals, dynamic `pitch` (`0° → 60°`) and `bearing` (`360°` orbit) moves with per-frame 3D terrain-locked JS overlays! Supports **`style: "historical-relief"`** (pure ancient roadless 3D DEM relief + parchment hillshade — ZERO modern highways/cities!) AND **`style: "satellite"`** (modern real-world satellite for cinematic Modern→Historical Time-Erosion reveals!). | `scripts/bake_terrain_drone.mjs --config camera_plan.json` (MapLibre GL JS v5 + free AWS Terrarium DEM + `color-relief` + Esri satellite/Carto dark + hillshade) → all-intra MP4 (`-g 1`) + `coords_per_frame.json` (exact 3D screen `(x, y)` per landmark on EVERY frame!). |
 
 ## 3. Running `fetch_map_plate.py` (Pipeline A)
 
@@ -79,7 +79,18 @@ Before building a geo-map project (unless the user explicitly requested full aut
    - **رادار تكتيكي داكن (`Tactical Dark`)** للتحليل الجيوسياسي والعسكري.
    - **خريطة طيران فاتحة (`Aviation Light`)** للرحلات والمسارات والتقارير الاقتصادية.
 
-## 5. Historical Accuracy & Source Verification
+## 5. Mandatory Battle & Historical Map Quality Rules (Hard Lessons Learned)
+
+1. **Historical Era Integrity — Time-Erosion Reveal (`مراعاة الفروق الزمنية`)**:
+   - **NEVER** leave modern 2026 asphalt highways, roundabouts, and concrete city blocks underneath a pre-modern historical battle (e.g., Battle of Uhud `3 AH / 625 CE`, medieval empires, ancient expeditions)!
+   - **Best-in-Class Documentary Pattern**: Start briefly (`3–6 s`) on **Modern Satellite (`اليوم / 2026`)** so viewers recognize the real place today, then trigger a **Cinematic Time-Erosion Wipe (`تآكل زمني`)** — an organic burning/eroding parchment noise mask sweeping outward across the exact same camera coordinates — that strips away modern roads & buildings to reveal **`style: "historical-relief"`** (pure ancient roadless 3D DEM topography & parchment hillshade) while the era counter ticks backward (`٢٠٢٦ م ← ٣ هـ / ٦٢٥ م`)!
+2. **Battlefield Clear-Center Rule (`عدم تغطية ساحة المعركة بالكلام`)**:
+   - On `9:16` Shorts (`1080×1920`), the **center action zone (`y: 480..1280`) belongs exclusively to the map & moving units**.
+   - **NEVER** place large opaque callout cards across active troop movements, hills, or flanking paths. Keep map labels ultra-compact (`font-size: 24–26 px`), cleanly offset from unit blocks, and place any explanatory strip strictly in the **top HUD (`y: 345..415`)** or leave the narrative to the top captions so the battle stays 100% unobstructed!
+3. **Zero Black Horizon / Behind-Mountain Tile Gaps**:
+   - Never use pure `#000`/`#070d12` background behind desert/mountain 3D DEM terrain; match `bgColor`, `skyColor`, and `fogColor` to the warm terrain haze (`#c2a880` / `#877660`), keep `pitch <= 60°` and `terrain.exaggeration` around `1.6–1.85`, and let `bake_terrain_drone.mjs` pre-warm intermediate tiles along the full camera path before recording frame 0.
+
+## 6. Historical Accuracy & Source Verification
 
 - **Always pair with `08-core-sources` (Tier 2)** for historical dates, empire extents, geological timelines, distances, and city coordinates — never invent historical years or inaccurate borders.
 - Read [references/geo-map-template.md](./references/geo-map-template.md) for the complete HyperFrames map composition template (cutout landmass animation, ticking year counter, SVG route draw-on, and camera zoom) and [references/historical-datasets.md](./references/historical-datasets.md) for verified open-source GeoJSON & historical empire URLs.

@@ -1,7 +1,7 @@
 {
   "name": "motion-studio",
   "displayName": "Motion Studio",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Modular Arabic and bilingual video editing and motion graphics studio built on HyperFrames, FFmpeg, Rough.js, and Three.js with smart Arabic creative consultation, rigorous source verification, YouTube-grade transitions & real Foley SFX, professional 3D (path tracing, Gaussian Splats, Blender MCP), on-location footage with tracked callouts, Spatial AR/MR floating HUDs, Geo-Map documentary storytelling (flat tactical/aviation maps, real 3D DEM drone terrain flyovers & orbits with JS tactical overlays, cutout landmasses, historical borders & optional 3D Globe dives), and long-to-shorts workflows.",
   "repository": "https://github.com/RioG20/motion-studio",
   "logo": "assets/logo.png",
